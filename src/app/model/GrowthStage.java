@@ -1,4 +1,4 @@
-package com.petgame.model;
+package app.model;
 
 public enum GrowthStage {
     BABY("幼体", 100),

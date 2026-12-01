@@ -1,19 +1,23 @@
-package com.petgame.controller;
+package app.controller;
 
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.petgame.model.User;
-import com.petgame.service.UserService;
+import app.model.User;
+import app.service.UserService;
 
 @RestController
 @RequestMapping("/api/user")
@@ -28,10 +32,10 @@ public class UserController {
         boolean success = userService.register(username, password);
         if (!success) {
             res.put("success", false);
-            res.put("message", "username存在した！");
+            res.put("message", "このユーザー名はすでに使われています。");
         } else {
             res.put("success", true);
-            res.put("message", "ログインしてください！");
+            res.put("message", "登録しました。ログインしてください。");
         }
         return res;
     }
@@ -44,14 +48,25 @@ public class UserController {
             session.setAttribute("currentUser", username);
             res.put("success", true);
             res.put("hasPet", user.getCurrentPet() != null);
-            res.put("message", "登録成功！");
+            res.put("message", "ログインしました。");
         } else {
             res.put("success", false);
-            res.put("message", "error！");
+            res.put("message", "ユーザー名またはパスワードが正しくありません。");
         }
         return res;
     }
     
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        return ResponseEntity.status(HttpStatus.SEE_OTHER)
+                .location(URI.create("/login.html"))
+                .build();
+    }
+
     @GetMapping("/current")
     public Map<String, Object> current(HttpSession session) {
         Map<String, Object> res = new HashMap<>();

@@ -1,4 +1,4 @@
-package com.petgame.model;
+package app.model;
 
 public class Pet {
     private String name;

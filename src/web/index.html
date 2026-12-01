@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ホーム - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 100px; }
+        .card { background: white; border-radius: 10px; padding: 40px; width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .btn { display: inline-block; background: #4CAF50; color: white; border: none; padding: 15px 30px; margin: 10px; border-radius: 5px; cursor: pointer; text-decoration: none; font-size: 16px; transition: 0.2s; }
+        .btn:hover { background: #45a049; }
+        .btn-blue { background: #2196F3; }
+        .btn-blue:hover { background: #0b7dda; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🐶 デジタルペット育成ゲーム 🐱</h1>
+        <p>ペット育成ゲームへようこそ！</p>
+        <div id="auth-buttons">
+            <a href="login.html" class="btn btn-blue">ログイン・新規登録</a>
+        </div>
+        <div id="game-buttons" style="display: none;">
+            <a href="select.html" class="btn">ペットを選ぶ</a>
+            <a href="room.html" class="btn">育成ルームに入る</a>
+            <form action="/api/user/logout" method="post">
+                <button type="submit" class="btn" style="background: #f44336;">ログアウト</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        window.addEventListener('pageshow', () => {
+            const authButtons = document.getElementById('auth-buttons');
+            const gameButtons = document.getElementById('game-buttons');
+            authButtons.style.display = 'block';
+            gameButtons.style.display = 'none';
+
+            fetch('/api/user/current', { cache: 'no-store' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.loggedIn) {
+                        authButtons.style.display = 'none';
+                        gameButtons.style.display = 'block';
+                    }
+                })
+                .catch(() => console.log('ログイン情報を取得できませんでした。'));
+        });
+    </script>
+</body>
+</html>

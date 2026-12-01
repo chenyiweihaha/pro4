@@ -1,6 +1,6 @@
-package com.petgame.service;
+package app.service;
 
-import com.petgame.model.User;
+import app.model.User;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>育成ルーム - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 50px; }
+        .card { background: white; border-radius: 10px; padding: 20px; width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .btn { background: #4CAF50; color: white; border: none; padding: 10px 20px; margin: 5px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #45a049; }
+        .btn-grow { background: #ff9800; font-weight: bold; }
+        .btn-grow:hover { background: #e68a00; }
+        .btn-disabled { background: #cccccc !important; color: #666 !important; cursor: not-allowed !important; pointer-events: none; }
+        .log { margin-top: 20px; color: #666; font-size: 14px; text-align: left; background: #eee; padding: 10px; border-radius: 5px; height: 120px; overflow-y: auto; }
+        .stat { font-weight: bold; color: #ff5722; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="card" id="room" style="display: none;">
+        <h1>🏠 育成ルーム</h1>
+        <label for="petPicker">お世話するペット</label>
+        <select id="petPicker" onchange="switchPet()"></select>
+        <p id="switchError" role="alert" hidden>ペットを切り替えられませんでした。</p>
+        <h2 id="petName">読み込み中…</h2>
+        <div id="petImg" style="font-size: 80px; margin: 20px 0;"></div>
+        <p>成長段階： <span id="stage" class="stat">-</span></p>
+        <p>気分： <span id="mood" class="stat">-</span> /
+           体力： <span id="energy" class="stat">-</span> /
+           清潔度： <span id="clean" class="stat">-</span>
+        </p>
+        <hr>
+        <button class="btn" onclick="window.location.href='feed.html'">🍖 ごはんをあげる</button>
+        <button class="btn" onclick="window.location.href='interact.html'">✋ 一緒に遊ぶ</button>
+        <button class="btn" onclick="window.location.href='gift.html'">🎁 プレゼントをあげる</button>
+        <button class="btn" onclick="doAction('clean')">🧹 部屋を掃除する</button>
+        <br>
+        <button class="btn btn-grow" id="btnGrow" onclick="doAction('grow')">⭐ 成長させる</button>
+        
+        <div class="log" id="log">🐕 ペットのお世話を始めましょう！</div>
+        <br>
+        <a href="index.html" class="btn">ホームに戻る</a>
+    </div>
+    
+    <div id="error" style="display: none;">
+        <h2>ペットの情報を表示できません。ログインしてペットを選んでください。</h2>
+        <a href="index.html" class="btn">ホームに戻る</a>
+    </div>
+
+    <script>
+        const petIcons = {
+            'Cat': { 'BABY': '🐱', 'ADULT': '🐈' },
+            'Dog': { 'BABY': '🐶', 'ADULT': '🐕' },
+            'Bird': { 'BABY': '🐣', 'ADULT': '🦅' },
+            'Pig': { 'BABY': '🐷', 'ADULT': '🐗' },
+        };
+
+        const petTypes = { Cat: 'ネコ', Dog: 'イヌ', Bird: 'トリ', Pig: 'ミニブタ' };
+        const picker = document.getElementById('petPicker');
+        const switchError = document.getElementById('switchError');
+        let activePetId;
+
+        function updateStatus() {
+            return fetch('/api/pet/roster')
+                .then(res => {
+                    if(!res.ok) throw new Error('No pet');
+                    return res.json();
+                })
+                .then(roster => {
+                    const data = roster.pets?.[roster.activePetId];
+                    if (!data) throw new Error('ペットが見つかりませんでした。');
+
+                    activePetId = roster.activePetId;
+                    picker.replaceChildren(...Object.entries(roster.pets).map(([id, pet], index) =>
+                        new Option(`${index + 1}. ${pet.name}（${petTypes[pet.type] || '種類不明'}）`, id)
+                    ));
+                    picker.value = activePetId;
+                    document.getElementById('error').style.display = 'none';
+                    document.getElementById('room').style.display = 'block';
+                    document.getElementById('petName').innerText = data.name + ' (' + (petTypes[data.type] || '種類不明') + ')';
+                    document.getElementById('stage').innerText = data.stage;
+                    document.getElementById('mood').innerText = data.mood;
+                    document.getElementById('energy').innerText = data.energy;
+                    document.getElementById('clean').innerText = data.cleanliness;
+
+                    // Update Image
+                    let typeIcons = petIcons[data.type] || petIcons['Cat'];
+                    // 修改判断逻辑：如果后端返回的是中文描述 "成体"，则使用对应成体的图标
+                    let icon = data.stage === '成体' ? typeIcons['ADULT'] : typeIcons['BABY'];
+                    document.getElementById('petImg').innerText = icon;
+
+                    // Update available actions based on stage
+                    let btnGrow = document.getElementById('btnGrow');
+                    if (data.stage === '成体') {
+                        // 禁用成长按钮并修改显示文字
+                        btnGrow.classList.add('btn-disabled');
+                        btnGrow.innerText = '⭐ 成体まで成長しました';
+                    } else {
+                        btnGrow.classList.remove('btn-disabled');
+                        btnGrow.innerText = '⭐ 成長させる';
+                    }
+                });
+        }
+
+        async function switchPet() {
+            const buttons = document.querySelectorAll('#room button');
+            picker.disabled = true;
+            buttons.forEach(button => button.disabled = true);
+            switchError.hidden = true;
+            try {
+                const response = await fetch('/api/pet/activate?' + new URLSearchParams({ id: picker.value }), { method: 'POST' });
+                if (!response.ok || !(await response.json()).success) {
+                    throw new Error('ペットを切り替えられませんでした。');
+                }
+                await updateStatus();
+                document.getElementById('log').textContent = '🐕 ペットのお世話を始めましょう！';
+            } catch (error) {
+                picker.value = activePetId;
+                switchError.hidden = false;
+            } finally {
+                picker.disabled = false;
+                buttons.forEach(button => button.disabled = false);
+            }
+        }
+
+        function doAction(action) {
+            picker.disabled = true;
+            fetch('/api/pet/action?type=' + action, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    let logDiv = document.getElementById('log');
+                    logDiv.innerHTML = data.message + '<br>' + logDiv.innerHTML;
+                    return updateStatus();
+                })
+                .catch(err => console.error("操作に失敗しました：", err))
+                .finally(() => picker.disabled = false);
+        }
+        
+        updateStatus().catch(() => {
+            document.getElementById('error').style.display = 'block';
+        });
+    </script>
+</body>
+</html>

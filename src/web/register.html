@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>register - ペット育成ゲーム</title>
+    <title>新規登録 - ペット育成ゲーム</title>
     <style>
         body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 100px; }
         .card { background: white; border-radius: 10px; padding: 40px; width: 300px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
@@ -13,23 +13,26 @@
 </head>
 <body>
     <div class="card">
-        <h2>register</h2>
-        <input type="text" id="username" placeholder="用户名" required>
-        <input type="password" id="password" placeholder="密码" required>
-        <button class="btn" onclick="register()">注册</button>
+        <h2>新規登録</h2>
+        <input type="text" id="username" placeholder="ユーザー名" required>
+        <input type="password" id="password" placeholder="パスワード" required>
+        <button class="btn" onclick="register()">登録する</button>
         <br><br>
         <a href="login.html">ログインする</a>
         <br><br>
-        <a href="index.html">TOPPAGEに戻す</a>
+        <a href="index.html">ホームに戻る</a>
     </div>
 
     <script>
         function register() {
             let u = document.getElementById('username').value;
             let p = document.getElementById('password').value;
-            if(!u || !p) { alert('usernameとpasswordを入力する'); return; }
+            if(!u || !p) { alert('ユーザー名とパスワードを入力してください。'); return; }
             
-            fetch(`/api/user/register?username=${u}&password=${p}`, { method: 'POST' })
+            fetch('/api/user/register', {
+                method: 'POST',
+                body: new URLSearchParams({ username: u, password: p })
+            })
                 .then(res => res.json())
                 .then(data => {
                     if(data.success) {

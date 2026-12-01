@@ -1,5 +1,6 @@
-package com.petgame.controller;
+package app.controller;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -12,9 +13,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.petgame.model.Pet;
-import com.petgame.model.User;
-import com.petgame.service.UserService;
+import app.model.Pet;
+import app.model.User;
+import app.service.UserService;
 
 @RestController
 @RequestMapping("/api/pet")
@@ -30,17 +31,29 @@ public class PetController {
         return user != null ? user.getCurrentPet() : null;
     }
 
+    @GetMapping("/roster")
+    public Map<String, Object> getRoster(HttpSession session) {
+        User user = getUser(session);
+        return user == null ? Collections.emptyMap() : user.getPetRoster();
+    }
+
+    @PostMapping("/activate")
+    public Map<String, Boolean> activatePet(@RequestParam String id, HttpSession session) {
+        User user = getUser(session);
+        return Collections.singletonMap("success", user != null && user.activatePet(id));
+    }
+
     @PostMapping("/select")
     public Map<String, Object> selectPet(@RequestParam String name, @RequestParam String type, HttpSession session) {
         Map<String, Object> res = new HashMap<>();
         User user = getUser(session);
         if (user != null) {
-            user.setCurrentPet(new Pet(name, type));
+            user.adoptPet(new Pet(name, type));
             res.put("success", true);
-            res.put("message", "ペット選択成功！");
+            res.put("message", "ペットをお迎えしました！");
         } else {
             res.put("success", false);
-            res.put("message", "未登録");
+            res.put("message", "先にログインしてください。");
         }
         return res;
     }
@@ -49,12 +62,12 @@ public class PetController {
     public Map<String, String> doAction(@RequestParam String type, HttpSession session) {
         Map<String, String> response = new HashMap<>();
         User user = getUser(session);
-        if (user == null || user.getCurrentPet() == null) {
-            response.put("message", "ペットやユーザが存在しない");
+        Pet currentPet = user == null ? null : user.getCurrentPet();
+        if (currentPet == null) {
+            response.put("message", "ログインして、お世話するペットを選んでください。");
             return response;
         }
 
-        Pet currentPet = user.getCurrentPet();
         String message = "";
         
         int maxEnergy = "成体".equals(currentPet.getStage()) ? 200 : 100;
@@ -62,100 +75,100 @@ public class PetController {
         switch (type) {
             case "feed_banana":
                 if (currentPet.getEnergy() >= maxEnergy) {
-                    message = "ペットの体力值MAX，餌はいらないよ！";
+                    message = "体力は満タンです。今はごはんをあげる必要はありません。";
                 } else {
                     currentPet.feed(5);
-                    message = "バナナをあげました，体力+5！";
+                    message = "バナナをあげました。体力+5！";
                 }
                 break;
             case "feed_apple":
                 if (currentPet.getEnergy() >= maxEnergy) {
-                    message = "ペットの体力值MAX，餌はいらないよ！";
+                    message = "体力は満タンです。今はごはんをあげる必要はありません。";
                 } else {
                     currentPet.feed(7);
-                    message = "リンゴをあげました，体力+7！";
+                    message = "リンゴをあげました。体力+7！";
                 }
                 break;
             case "feed_strawberry":
                 if (currentPet.getEnergy() >= maxEnergy) {
-                    message = "ペットの体力值MAX，餌はいらないよ！";
+                    message = "体力は満タンです。今はごはんをあげる必要はありません。";
                 } else {
                     currentPet.feed(10);
-                    message = "いちごをあげました，体力+10！";
+                    message = "いちごをあげました。体力+10！";
                 }
                 break;
             case "feed_petfood":
                 if (currentPet.getEnergy() >= maxEnergy) {
-                    message = "ペットの体力值MAX，餌はいらないよ！";
+                    message = "体力は満タンです。今はごはんをあげる必要はありません。";
                 } else {
                     currentPet.feed(20);
-                    message = "ペットフードをあげました，体力+20！";
+                    message = "ペットフードをあげました。体力+20！";
                 }
                 break;
             case "interact":
                 if (currentPet.getMood() >= maxEnergy) { // Mood and Energy share max limits based on stage
-                    message = "ペットの気分がいいので，休憩しよう！";
+                    message = "ペットはごきげんです。少し休ませてあげましょう。";
                 } else {
                     currentPet.interact(); // +10 / +20 based on Pet class interact logic
-                    message = "ペットを撫でました，気分UP！";
+                    message = "ペットをなでました。気分が上がりました！";
                 }
                 break;
             case "walk":
                 if (!"成体".equals(currentPet.getStage())) {
-                    message = "ペットはまだ小さいので，散歩できません！";
+                    message = "ペットが成体になると散歩に行けます。";
                 } else if (currentPet.getMood() >= maxEnergy) {
-                    message = "ペットの気分がいいので，休憩しよう！";
+                    message = "ペットはごきげんです。少し休ませてあげましょう。";
                 } else {
                     currentPet.interact(); // 可以复用interact加心情的逻辑
-                    message = "散歩に行きました，気分大上昇！";
+                    message = "散歩に行きました。気分が大きく上がりました！";
                 }
                 break;
             case "toy":
                 if (!"成体".equals(currentPet.getStage())) {
-                    message = "ペットまだ小さいので、おもちゃと遊べない";
+                    message = "ペットが成体になるとおもちゃで遊べます。";
                 } else if (currentPet.getMood() >= maxEnergy) {
-                    message = "ペットの気分がいいので，休憩しよう！！";
+                    message = "ペットはごきげんです。少し休ませてあげましょう。";
                 } else {
                     currentPet.interact();
-                    message = "おもちゃで遊んだ、ペットは楽しんでる";
+                    message = "おもちゃで遊びました。ペットは楽しそうです！";
                 }
                 break;
             case "gift":
                 currentPet.receiveGift(15);
-                message = "ペットにおもちゃあげた、気分大上昇";
+                message = "おもちゃをプレゼントしました。気分が大きく上がりました！";
                 break;
             case "gift_toy":
                 if (currentPet.getMood() >= maxEnergy) {
-                    message = "気分MAX、おもちゃもういらないよ";
+                    message = "気分は満タンです。今はおもちゃをあげる必要はありません。";
                 } else {
                     currentPet.receiveGift(15);
-                    message = "ペットにおもちゃあげた、気分大上昇";
+                    message = "おもちゃをプレゼントしました。気分が大きく上がりました！";
                 }
                 break;
             case "gift_clothes":
                 if (currentPet.getMood() >= maxEnergy) {
-                    message = "気分MAX、服はいらないよ！";
+                    message = "気分は満タンです。今は洋服をあげる必要はありません。";
                 } else {
                     currentPet.receiveGift(25);
-                    message = "かわいい洋服をあげた、ペットは嬉しい";
+                    message = "かわいい洋服をプレゼントしました。ペットはうれしそうです！";
                 }
                 break;
             case "clean":
                 currentPet.clean();
-                message = "部屋掃除済み、もう掃除する必要はないよ";
+                message = "部屋を掃除しました！";
                 break;
             case "grow":
                 if ("成体".equals(currentPet.getStage())) {
-                    message = "ペットは成長済み、もう大きくなれない！";
+                    message = "ペットはすでに成体です。";
                 } else if (currentPet.canGrow()) {
                     currentPet.grow();
-                    message = "🎉 おめでとう！ペットは【成体】に進化した！状態上限は200になった！";
+                    message = "🎉 おめでとう！ ペットが成体になりました。各ステータスの上限が200になりました！";
                 } else {
-                    message = "まだ成長できません (気分、体力、清潔度>=80)。";
+                    message = "成長には、気分・体力・清潔度がそれぞれ80以上必要です。";
                 }
                 break;
             default:
-                message = "未知操作";
+                message = "この操作には対応していません。";
         }
 
         response.put("message", message);

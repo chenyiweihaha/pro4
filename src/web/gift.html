@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <title>プレゼント - ペット育成ゲーム</title>
@@ -17,20 +17,20 @@
     <div class="card">
         <h1>🎁 ペットにプレゼントする</h1>
         
-        <h2 id="petName">取得中...</h2>
+        <h2 id="petName">読み込み中…</h2>
         <div id="petImg" style="font-size: 80px; margin: 20px 0;"></div>
         
-        <p>段階状態: <span id="stage" class="stat">-</span></p>
-        <p>今の気分: <span id="mood" class="stat">-</span> / <span id="maxMood" class="stat">-</span></p>
+        <p>成長段階： <span id="stage" class="stat">-</span></p>
+        <p>気分： <span id="mood" class="stat">-</span> / <span id="maxMood" class="stat">-</span></p>
         
         <hr>
-        <button class="btn" onclick="doGift('gift_toy')">🧸 おもちゃ (+15心情)</button>
-        <button class="btn" onclick="doGift('gift_clothes')">👗 洋服 (+25心情)</button>
+        <button class="btn" onclick="doGift('gift_toy')">🧸 おもちゃ (気分 +15)</button>
+        <button class="btn" onclick="doGift('gift_clothes')">👗 洋服 (気分 +25)</button>
         <br>
         
-        <div class="log" id="log">操作待ち...</div>
+        <div class="log" id="log">プレゼントを選んでください。</div>
         <br>
-        <a href="room.html" class="btn" style="background:#555">育成ルームに戻す</a>
+        <a href="room.html" class="btn" style="background:#555">育成ルームに戻る</a>
     </div>
 
     <script>
@@ -45,7 +45,7 @@
             fetch('/api/pet/status')
                 .then(res => res.json())
                 .then(data => {
-                    document.getElementById('petName').innerText = data.name + ' (' + data.type + ')';
+                    document.getElementById('petName').innerText = data.name + ' (' + ({ Cat: 'ネコ', Dog: 'イヌ', Bird: 'トリ', Pig: 'ミニブタ' }[data.type] || '種類不明') + ')';
                     document.getElementById('stage').innerText = data.stage;
                     document.getElementById('mood').innerText = data.mood;
                     document.getElementById('maxMood').innerText = (data.stage === '成体' ? 200 : 100);
