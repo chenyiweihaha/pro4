@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>遊ぼう！ - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #e0f7fa; margin-top: 50px; }
+        .card { background: white; border-radius: 10px; padding: 20px; width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .btn { background: #00bcd4; color: white; border: none; padding: 10px 20px; margin: 5px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #00acc1; }
+        .btn-back { background: #607D8B; }
+        .btn-back:hover { background: #546E7A; }
+        .hidden { display: none; }
+        .log { margin-top: 20px; color: #666; font-size: 14px; text-align: left; background: #eee; padding: 10px; border-radius: 5px; height: 80px; overflow-y: auto; }
+        .stat { font-weight: bold; color: #ff5722; }
+    </style>
+</head>
+<body>
+    <div class="card" id="interactRoom" style="display: none;">
+        <h1>🎾 遊びエリア</h1>
+        <h2 id="petName">loading...</h2>
+        <div id="petImg" style="font-size: 60px; margin: 10px 0;"></div>
+        <p>心情: <span id="mood" class="stat">-</span> / <span id="maxMood" class="stat">-</span></p>
+        <hr>
+        <p>どうやって遊ぶ?</p>
+        <button class="btn" onclick="doInteract('interact')">✋ なでなで (+10)</button>
+        <button class="btn hidden" id="btnWalk" onclick="doInteract('walk')">🚶 散歩 (+20)</button>
+        <button class="btn hidden" id="btnToy" onclick="doInteract('toy')">🧸 おもちゃ (+20)</button>
+        <br><br>
+        
+        <div class="log" id="log">遊ぶ準備しています...</div>
+        <br>
+        <a href="room.html" class="btn btn-back">育成ルームに戻す</a>
+    </div>
+    
+    <div id="error" style="display: none;">
+        <h2>状態取得できません！</h2>
+        <a href="room.html" class="btn btn-back">戻す</a>
+    </div>
+
+    <script>
+        const petIcons = {
+            'Cat': { 'BABY': '🐱', 'ADULT': '🐈' },
+            'Dog': { 'BABY': '🐶', 'ADULT': '🐕' },
+            'Bird': { 'BABY': '🐣', 'ADULT': '🦅' },
+            'Pig': { 'BABY': '🐷', 'ADULT': '🐗' },
+        };
+
+        function updateStatus() {
+            fetch('/api/pet/status')
+                .then(res => {
+                    if(!res.ok) throw new Error('No pet');
+                    return res.json();
+                })
+                .then(data => {
+                    document.getElementById('interactRoom').style.display = 'block';
+                    document.getElementById('petName').innerText = data.name;
+                    document.getElementById('mood').innerText = data.mood;
+
+                    // 设置心情上限
+                    let maxMood = data.stage === '成体' ? 200 : 100;
+                    document.getElementById('maxMood').innerText = maxMood;
+
+                    // Update Image
+                    let typeIcons = petIcons[data.type] || petIcons['Cat'];
+                    let icon = data.stage === '成体' ? typeIcons['ADULT'] : typeIcons['BABY'];
+                    document.getElementById('petImg').innerText = icon;
+
+                    // Update available actions based on stage
+                    if (data.stage === '成体') {
+                        document.getElementById('btnWalk').classList.remove('hidden');
+                        document.getElementById('btnToy').classList.remove('hidden');
+                    } else {
+                        document.getElementById('btnWalk').classList.add('hidden');
+                        document.getElementById('btnToy').classList.add('hidden');
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('error').style.display = 'block';
+                });
+        }
+
+        function doInteract(action) {
+            fetch('/api/pet/action?type=' + action, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    let logDiv = document.getElementById('log');
+                    logDiv.innerHTML = data.message + '<br>' + logDiv.innerHTML;
+                    updateStatus();
+                })
+                .catch(err => console.error("互动失败: ", err));
+        }
+        
+        updateStatus();
+    </script>
+</body>
+</html>

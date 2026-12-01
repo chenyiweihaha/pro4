@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>TOPPAGE - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 100px; }
+        .card { background: white; border-radius: 10px; padding: 40px; width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .btn { display: inline-block; background: #4CAF50; color: white; border: none; padding: 15px 30px; margin: 10px; border-radius: 5px; cursor: pointer; text-decoration: none; font-size: 16px; transition: 0.2s; }
+        .btn:hover { background: #45a049; }
+        .btn-blue { background: #2196F3; }
+        .btn-blue:hover { background: #0b7dda; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🐶 デジタルペット育成ゲーム 🐱</h1>
+        <p>Welcome to petting world，操作を選んでください：</p>
+        <div id="auth-buttons">
+            <a href="login.html" class="btn btn-blue">ログイン / Register</a>
+        </div>
+        <div id="game-buttons" style="display: none;">
+            <a href="select.html" class="btn">ペット選ぶ</a>
+            <a href="room.html" class="btn">育成ルームに入る</a>
+            <button onclick="logout()" class="btn" style="background: #f44336;">アカウント削除</button>
+        </div>
+    </div>
+    <script>
+        fetch('/api/user/current')
+            .then(res => res.json())
+            .then(data => {
+                if (data.username) {
+                    document.getElementById('auth-buttons').style.display = 'none';
+                    document.getElementById('game-buttons').style.display = 'block';
+                }
+            })
+            .catch(e => console.log('Not logged in'));
+
+        function logout() {
+            fetch('/api/user/logout')
+                .then(() => window.location.reload());
+        }
+    </script>
+</body>
+</html>

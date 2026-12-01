@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>フードルーム - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #fcf4cf; margin-top: 50px; }
+        .card { background: white; border-radius: 10px; padding: 20px; width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .btn { background: #4CAF50; color: white; border: none; padding: 10px 20px; margin: 5px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #45a049; }
+        .btn-back { background: #607D8B; }
+        .btn-back:hover { background: #546E7A; }
+        .log { margin-top: 20px; color: #666; font-size: 14px; text-align: left; background: #eee; padding: 10px; border-radius: 5px; height: 80px; overflow-y: auto; }
+        .stat { font-weight: bold; color: #ff5722; }
+    </style>
+</head>
+<body>
+    <div class="card" id="foodRoom" style="display: none;">
+        <h1>🍕 餌エリア</h1>
+        <h2 id="petName">loading...</h2>
+        <div id="petImg" style="font-size: 60px; margin: 10px 0;"></div>
+        <p>体力: <span id="energy" class="stat">-</span> / <span id="maxEnergy" class="stat">-</span></p>
+        <hr>
+        <p>食べ物を選んでください：</p>
+        <button class="btn" onclick="doFeed('feed_banana')">🍌 バナナ (+5)</button>
+        <button class="btn" onclick="doFeed('feed_apple')">🍎 りんご (+7)</button>
+        <button class="btn" onclick="doFeed('feed_strawberry')">🍓 いちご (+10)</button>
+        <button class="btn" onclick="doFeed('feed_petfood')">🥫 ペットフード (+20)</button>
+        <br><br>
+        
+        <div class="log" id="log">えさの準備しています...</div>
+        <br>
+        <a href="room.html" class="btn btn-back">育成ルームに戻す</a>
+    </div>
+    
+    <div id="error" style="display: none;">
+        <h2>状態の取得できません！</h2>
+        <a href="room.html" class="btn btn-back">返回</a>
+    </div>
+
+    <script>
+        const petIcons = {
+            'Cat': { 'BABY': '🐱', 'ADULT': '🐈' },
+            'Dog': { 'BABY': '🐶', 'ADULT': '🐕' },
+            'Bird': { 'BABY': '🐣', 'ADULT': '🦅' },
+            'Pig': { 'BABY': '🐷', 'ADULT': '🐗' },
+        };
+
+        function updateStatus() {
+            fetch('/api/pet/status')
+                .then(res => {
+                    if(!res.ok) throw new Error('No pet');
+                    return res.json();
+                })
+                .then(data => {
+                    document.getElementById('foodRoom').style.display = 'block';
+                    document.getElementById('petName').innerText = data.name;
+                    document.getElementById('energy').innerText = data.energy;
+                    
+                    // 设置体力上限
+                    let maxEnergy = data.stage === '成体' ? 200 : 100;
+                    document.getElementById('maxEnergy').innerText = maxEnergy;
+
+                    // Update Image
+                    let typeIcons = petIcons[data.type] || petIcons['Cat'];
+                    let icon = data.stage === '成体' ? typeIcons['ADULT'] : typeIcons['BABY'];
+                    document.getElementById('petImg').innerText = icon;
+                })
+                .catch(err => {
+                    document.getElementById('error').style.display = 'block';
+                });
+        }
+
+        function doFeed(action) {
+            fetch('/api/pet/action?type=' + action, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    let logDiv = document.getElementById('log');
+                    logDiv.innerHTML = data.message + '<br>' + logDiv.innerHTML;
+                    updateStatus();
+                })
+                .catch(err => console.error("喂食失败: ", err));
+        }
+        
+        updateStatus();
+    </script>
+</body>
+</html>

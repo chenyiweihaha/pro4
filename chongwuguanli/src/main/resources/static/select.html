@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>ペット選ぶ - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 50px; }
+        .pets-container { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+        .pet-card { background: white; border-radius: 10px; padding: 20px; width: 200px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; }
+        .pet-card:hover { transform: scale(1.05); }
+        .pet-image { font-size: 60px; margin: 10px 0; }
+        .btn { background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>ペットを選んでください</h1>
+    <div class="pets-container">
+        <div class="pet-card" onclick="selectPet('Cat', 'ネコ')">
+            <div class="pet-image">🐱</div>
+            <h3>ネコ</h3>
+            <p>独立、神秘、ネズミ捕まえる</p>
+        </div>
+        <div class="pet-card" onclick="selectPet('Dog', 'イヌ')">
+            <div class="pet-image">🐶</div>
+            <h3>イヌ</h3>
+            <p>忠実、活発、エナジー</p>
+        </div>
+        <div class="pet-card" onclick="selectPet('Bird', 'トリ')">
+            <div class="pet-image">🐦</div>
+            <h3>トリ</h3>
+            <p>歌が上手、素敵</p>
+        </div>
+        <div class="pet-card" onclick="selectPet('Pig', 'ミニブタ')">
+            <div class="pet-image">🐷</div>
+            <h3>ミニブタ</h3>
+            <p>賢い、食べる大好き、かわいい</p>
+        </div>
+    </div>
+    <br>
+    <a href="index.html" class="btn">TOPPAGEに戻す</a>
+
+    <script>
+        function selectPet(type, name) {
+            fetch(`/api/pet/select?type=${type}&name=${name}`, { method: 'POST' })
+                .then(res => {
+                    if(res.ok) {
+                        alert('選択成功！');
+                        window.location.href = 'room.html';
+                    } else {
+                        alert('選択失敗，先にログインしてください！');
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

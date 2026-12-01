@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>育成ルーム - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 50px; }
+        .card { background: white; border-radius: 10px; padding: 20px; width: 400px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .btn { background: #4CAF50; color: white; border: none; padding: 10px 20px; margin: 5px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #45a049; }
+        .btn-grow { background: #ff9800; font-weight: bold; }
+        .btn-grow:hover { background: #e68a00; }
+        .btn-disabled { background: #cccccc !important; color: #666 !important; cursor: not-allowed !important; pointer-events: none; }
+        .log { margin-top: 20px; color: #666; font-size: 14px; text-align: left; background: #eee; padding: 10px; border-radius: 5px; height: 120px; overflow-y: auto; }
+        .stat { font-weight: bold; color: #ff5722; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="card" id="room" style="display: none;">
+        <h1>🏠 育成ルーム</h1>
+        <h2 id="petName">loading...</h2>
+        <div id="petImg" style="font-size: 80px; margin: 20px 0;"></div>
+        <p>段階状態: <span id="stage" class="stat">-</span></p>
+        <p>気分: <span id="mood" class="stat">-</span> / 
+           体力: <span id="energy" class="stat">-</span> / 
+           清潔度: <span id="clean" class="stat">-</span>
+        </p>
+        <hr>
+        <button class="btn" onclick="window.location.href='feed.html'">🍖 feed</button>
+        <button class="btn" onclick="window.location.href='interact.html'">✋ interact</button>
+        <button class="btn" onclick="window.location.href='gift.html'">🎁 present</button>
+        <button class="btn" onclick="doAction('clean')">🧹 clean room</button>
+        <br>
+        <button class="btn btn-grow" id="btnGrow" onclick="doAction('grow')">⭐ 進化成长</button>
+        
+        <div class="log" id="log">🐕 已连接至后端服务器...</div>
+        <br>
+        <a href="index.html" class="btn">TOPPAGEに戻す</a>
+    </div>
+    
+    <div id="error" style="display: none;">
+        <h2>まだログインしていません</h2>
+        <a href="index.html" class="btn">TOPPAGEに戻す</a>
+    </div>
+
+    <script>
+        const petIcons = {
+            'Cat': { 'BABY': '🐱', 'ADULT': '🐈' },
+            'Dog': { 'BABY': '🐶', 'ADULT': '🐕' },
+            'Bird': { 'BABY': '🐣', 'ADULT': '🦅' },
+            'Pig': { 'BABY': '🐷', 'ADULT': '🐗' },
+        };
+
+        function updateStatus() {
+            fetch('/api/pet/status')
+                .then(res => {
+                    if(!res.ok) throw new Error('No pet');
+                    return res.json();
+                })
+                .then(data => {
+                    document.getElementById('room').style.display = 'block';
+                    document.getElementById('petName').innerText = data.name + ' (' + data.type + ')';
+                    document.getElementById('stage').innerText = data.stage;
+                    document.getElementById('mood').innerText = data.mood;
+                    document.getElementById('energy').innerText = data.energy;
+                    document.getElementById('clean').innerText = data.cleanliness;
+
+                    // Update Image
+                    let typeIcons = petIcons[data.type] || petIcons['Cat'];
+                    // 修改判断逻辑：如果后端返回的是中文描述 "成体"，则使用对应成体的图标
+                    let icon = data.stage === '成体' ? typeIcons['ADULT'] : typeIcons['BABY'];
+                    document.getElementById('petImg').innerText = icon;
+
+                    // Update available actions based on stage
+                    let btnGrow = document.getElementById('btnGrow');
+                    if (data.stage === '成体') {
+                        // 禁用成长按钮并修改显示文字
+                        btnGrow.classList.add('btn-disabled');
+                        btnGrow.innerText = '⭐ 已是满级状态';
+                    } else {
+                        btnGrow.classList.remove('btn-disabled');
+                        btnGrow.innerText = '⭐ 进化成长';
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('error').style.display = 'block';
+                });
+        }
+
+        function doAction(action) {
+            fetch('/api/pet/action?type=' + action, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    let logDiv = document.getElementById('log');
+                    logDiv.innerHTML = data.message + '<br>' + logDiv.innerHTML;
+                    updateStatus();
+                })
+                .catch(err => console.error("操作失败: ", err));
+        }
+        
+        updateStatus();
+    </script>
+</body>
+</html>

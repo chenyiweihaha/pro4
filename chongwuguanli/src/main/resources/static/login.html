@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>ログイン - ペット育成ゲーム</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; text-align: center; background-color: #f0f8ff; margin-top: 100px; }
+        .card { background: white; border-radius: 10px; padding: 40px; width: 300px; margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        .btn { display: inline-block; background: #2196F3; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; text-decoration: none; width: 95%; margin-top: 10px; }
+        .btn:hover { background: #0b7dda; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>登录</h2>
+        <input type="text" id="username" placeholder="用户名" required>
+        <input type="password" id="password" placeholder="密码" required>
+        <button class="btn" onclick="login()">ログイン</button>
+        <br><br>
+        <a href="register.html">アカウントなし？作る</a>
+        <br><br>
+        <a href="index.html">TOPPAGEに戻す</a>
+    </div>
+
+    <script>
+        function login() {
+            let u = document.getElementById('username').value;
+            let p = document.getElementById('password').value;
+            if(!u || !p) { alert('usernameとpasswordを入力する'); return; }
+            
+            fetch(`/api/user/login?username=${u}&password=${p}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) {
+                        window.location.href = 'index.html';
+                    } else {
+                        alert(data.message);
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
